@@ -87,17 +87,25 @@ int CouenneProblem::splitAux (CouNumber rhs, expression *body, expression *&rest
     // what remains is the "independent" expression
     expression *clone = alist [1 - pos] -> clone (&domain_);
 
+    // The body is coeff*w - f(x) (pos == 0) or f(x) - coeff*w (pos == 1), so
+    //
+    //   pos == 0:  w = (f(x) + rhs) / coeff
+    //   pos == 1:  w = (f(x) - rhs) / coeff
+    //
+    // and the inequality flips when w's coefficient in the body (coeff for
+    // pos == 0, -coeff for pos == 1) is negative.
+
     expression *auxdef;
 
-    if      (coeff ==  1.) auxdef =                                     clone;  // if coefficient is  1, do nothing
-    else if (coeff == -1.) auxdef = new exprOpp                        (clone); // if coefficient is -1, return -f(x)
-    else                   auxdef = new exprMul (new exprConst (coeff), clone); // else multiply it by coefficient
+    if      (coeff ==  1.) auxdef =                                        clone;  // if coefficient is  1, do nothing
+    else if (coeff == -1.) auxdef = new exprOpp                           (clone); // if coefficient is -1, return -f(x)
+    else                   auxdef = new exprMul (new exprConst (1./coeff), clone); // else divide it by coefficient
 
-    rest = (rhs == 0.) ?                                             // no extra constant?
-      (auxdef) :                                                     // just put other argument
-      (new exprSum (auxdef, new exprConst ((pos==1) ? -rhs : rhs))); // otherwise sum it with \pm rhs
+    rest = (rhs == 0.) ?                                                     // no extra constant?
+      (auxdef) :                                                             // just put other argument
+      (new exprSum (auxdef, new exprConst (((pos==1) ? -rhs : rhs) / coeff))); // otherwise sum it with \pm rhs/coeff
 
-    if (pos==1) {
+    if ((pos == 0) ? (coeff < 0.) : (coeff > 0.)) {
       if      (sign == expression::AUX_GEQ)  sign = expression::AUX_LEQ;
       else if (sign == expression::AUX_LEQ)  sign = expression::AUX_GEQ;
     }
